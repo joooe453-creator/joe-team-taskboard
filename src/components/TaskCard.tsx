@@ -1,25 +1,7 @@
 "use client";
 
 import { useState } from "react";
-
-interface Task {
-  id: string;
-  title: string;
-  description: string;
-  category_id: string;
-  priority: string;
-  status: string;
-  due_date: string | null;
-  reminder_time: string | null;
-  created_at: string;
-}
-
-interface Category {
-  id: string;
-  name: string;
-  color: string;
-  icon: string;
-}
+import type { Task, Category } from "@/lib/storage";
 
 const PRIORITY_CONFIG: Record<string, { label: string; color: string }> = {
   urgent: { label: "緊急", color: "#FF3B30" },

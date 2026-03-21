@@ -1,13 +1,7 @@
 "use client";
 
 import { useState } from "react";
-
-interface Category {
-  id: string;
-  name: string;
-  color: string;
-  icon: string;
-}
+import type { Category } from "@/lib/storage";
 
 export default function AddTaskForm({
   categories,

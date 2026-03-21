@@ -4,25 +4,8 @@ import { useEffect, useState, useCallback } from "react";
 import TaskCard from "@/components/TaskCard";
 import AddTaskForm from "@/components/AddTaskForm";
 import NotificationBanner from "@/components/NotificationBanner";
-
-interface Task {
-  id: string;
-  title: string;
-  description: string;
-  category_id: string;
-  priority: string;
-  status: string;
-  due_date: string | null;
-  reminder_time: string | null;
-  created_at: string;
-}
-
-interface Category {
-  id: string;
-  name: string;
-  color: string;
-  icon: string;
-}
+import { getTasks, addTask, updateTask, deleteTask, getCategories, updateCategory } from "@/lib/storage";
+import type { Task, Category } from "@/lib/storage";
 
 export default function Home() {
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -31,36 +14,23 @@ export default function Home() {
   const [showDone, setShowDone] = useState(false);
   const [showAddForm, setShowAddForm] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
-  const [apiKey, setApiKey] = useState("");
 
-  const fetchTasks = useCallback(async () => {
-    const params = new URLSearchParams();
-    if (activeFilter !== "all") params.set("category", activeFilter);
-    const res = await fetch(`/api/tasks?${params}`);
-    const data = await res.json();
-    setTasks(data);
+  const refreshTasks = useCallback(() => {
+    const filter = activeFilter === "all" ? undefined : activeFilter;
+    setTasks(getTasks(filter));
   }, [activeFilter]);
 
-  const fetchCategories = async () => {
-    const res = await fetch("/api/categories");
-    const data = await res.json();
-    setCategories(data);
-  };
-
-  const fetchApiKey = async () => {
-    const res = await fetch("/api/settings");
-    const data = await res.json();
-    setApiKey(data.apiKey);
+  const refreshCategories = () => {
+    setCategories(getCategories());
   };
 
   useEffect(() => {
-    fetchCategories();
-    fetchApiKey();
+    refreshCategories();
   }, []);
 
   useEffect(() => {
-    fetchTasks();
-  }, [fetchTasks]);
+    refreshTasks();
+  }, [refreshTasks]);
 
   // Check reminders every minute
   useEffect(() => {
@@ -84,7 +54,7 @@ export default function Home() {
     return () => clearInterval(interval);
   }, [tasks]);
 
-  const addTask = async (taskData: {
+  const handleAddTask = (taskData: {
     title: string;
     description: string;
     category_id: string;
@@ -92,39 +62,33 @@ export default function Home() {
     due_date: string | null;
     reminder_time: string | null;
   }) => {
-    await fetch("/api/tasks", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(taskData),
+    addTask({
+      ...taskData,
+      priority: taskData.priority as Task["priority"],
     });
-    fetchTasks();
+    refreshTasks();
   };
 
-  const updateTask = async (id: string, data: Partial<Task>) => {
-    await fetch(`/api/tasks/${id}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(data),
-    });
-    fetchTasks();
+  const handleUpdateTask = (id: string, data: Partial<Task>) => {
+    updateTask(id, data);
+    refreshTasks();
   };
 
-  const deleteTask = async (id: string) => {
-    await fetch(`/api/tasks/${id}`, { method: "DELETE" });
-    fetchTasks();
+  const handleDeleteTask = (id: string) => {
+    deleteTask(id);
+    refreshTasks();
   };
 
   const filteredTasks = tasks.filter((t) => showDone || t.status !== "done");
-  const todoCount = tasks.filter((t) => t.status !== "done").length;
-  const overdueCount = tasks.filter(
+  const allTasks = getTasks();
+  const todoCount = allTasks.filter((t) => t.status !== "done").length;
+  const overdueCount = allTasks.filter(
     (t) => t.due_date && new Date(t.due_date) < new Date() && t.status !== "done"
   ).length;
 
-  // Group tasks by category for summary cards
   const categoryStats = categories.map((cat) => ({
     ...cat,
-    count: tasks.filter((t) => t.category_id === cat.id && t.status !== "done").length,
-    total: tasks.filter((t) => t.category_id === cat.id).length,
+    count: allTasks.filter((t) => t.category_id === cat.id && t.status !== "done").length,
   }));
 
   return (
@@ -157,35 +121,6 @@ export default function Home() {
             <h2 className="text-[17px] font-semibold">設定</h2>
           </div>
 
-          {/* API Key */}
-          <div className="px-4 py-3 border-b border-apple-separator">
-            <p className="text-[13px] text-apple-gray mb-1">iPhone 捷徑 API Key</p>
-            <div className="flex gap-2">
-              <code className="flex-1 rounded-lg bg-apple-gray6 px-3 py-2 text-[13px] font-mono text-apple-gray break-all">
-                {apiKey}
-              </code>
-              <button
-                onClick={() => navigator.clipboard.writeText(apiKey)}
-                className="shrink-0 rounded-lg bg-apple-blue px-3 py-2 text-[13px] text-white font-medium apple-press"
-              >
-                複製
-              </button>
-            </div>
-          </div>
-
-          {/* Shortcut guide */}
-          <div className="px-4 py-3 border-b border-apple-separator">
-            <p className="text-[15px] font-medium mb-2">📱 iPhone 捷徑設定</p>
-            <div className="space-y-2 text-[13px] text-apple-gray">
-              <p>1. 開啟「捷徑」App → 新增捷徑</p>
-              <p>2. 加入「取得 URL 內容」動作</p>
-              <p>3. URL 填入你的伺服器網址 + /api/shortcuts?key=你的KEY</p>
-              <p>4. 方法選 POST，Body 選 JSON</p>
-              <p>5. 加入欄位：title（任務名稱）</p>
-              <p>6. 可選：category (job1/job2/job3/school)、priority (urgent/high/medium/low)</p>
-            </div>
-          </div>
-
           {/* Category names */}
           <div className="px-4 py-3">
             <p className="text-[15px] font-medium mb-3">自訂分類名稱</p>
@@ -198,11 +133,8 @@ export default function Home() {
                     defaultValue={cat.name}
                     onBlur={(e) => {
                       if (e.target.value !== cat.name) {
-                        fetch("/api/categories", {
-                          method: "PUT",
-                          headers: { "Content-Type": "application/json" },
-                          body: JSON.stringify({ ...cat, name: e.target.value }),
-                        }).then(() => fetchCategories());
+                        updateCategory(cat.id, { name: e.target.value });
+                        refreshCategories();
                       }
                     }}
                   />
@@ -213,6 +145,13 @@ export default function Home() {
               </div>
             ))}
           </div>
+
+          {/* Data info */}
+          <div className="px-4 py-3 border-t border-apple-separator">
+            <p className="text-[13px] text-apple-gray">
+              資料儲存在此裝置的瀏覽器中。在手機上開啟相同網址即可使用（資料各自獨立）。
+            </p>
+          </div>
         </div>
       )}
 
@@ -221,7 +160,7 @@ export default function Home() {
         <NotificationBanner />
       </div>
 
-      {/* Category summary cards - Apple widget grid style */}
+      {/* Category summary cards */}
       <div className="grid grid-cols-2 gap-3 mb-5">
         {categoryStats.map((cat) => (
           <button
@@ -269,7 +208,7 @@ export default function Home() {
         </button>
       </div>
 
-      {/* Task list - Apple grouped list style */}
+      {/* Task list */}
       {filteredTasks.length === 0 ? (
         <div className="rounded-2xl bg-apple-card p-12 text-center shadow-sm">
           <p className="text-4xl mb-3">🎉</p>
@@ -285,8 +224,8 @@ export default function Home() {
               key={task.id}
               task={task}
               categories={categories}
-              onUpdate={updateTask}
-              onDelete={deleteTask}
+              onUpdate={handleUpdateTask}
+              onDelete={handleDeleteTask}
               isFirst={i === 0}
               isLast={i === filteredTasks.length - 1}
             />
@@ -294,7 +233,7 @@ export default function Home() {
         </div>
       )}
 
-      {/* Floating add button - Apple style */}
+      {/* Floating add button */}
       <div className="fixed bottom-6 right-6 sm:bottom-8 sm:right-auto sm:left-1/2 sm:translate-x-[calc(min(256px,25vw))]">
         <button
           onClick={() => setShowAddForm(true)}
@@ -310,7 +249,7 @@ export default function Home() {
       {showAddForm && (
         <AddTaskForm
           categories={categories}
-          onAdd={addTask}
+          onAdd={handleAddTask}
           onClose={() => setShowAddForm(false)}
         />
       )}
