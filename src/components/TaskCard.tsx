@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { Task, Category } from "@/lib/storage";
+import CategoryIcon from "@/components/CategoryIcon";
 
 const PRIORITY_CONFIG: Record<string, { label: string; color: string }> = {
   urgent: { label: "緊急", color: "#FF3B30" },
@@ -130,10 +131,10 @@ export default function TaskCard({
                 <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                   {cat && (
                     <span
-                      className="inline-flex items-center gap-0.5 rounded-full px-2 py-[1px] text-[11px] font-medium"
+                      className="inline-flex items-center gap-1 rounded-full px-2 py-[1px] text-[11px] font-medium"
                       style={{ backgroundColor: cat.color + "18", color: cat.color }}
                     >
-                      {cat.icon} {cat.name}
+                      <CategoryIcon icon={cat.icon} size={14} /> {cat.name}
                     </span>
                   )}
                   {task.priority !== "medium" && (

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { Category } from "@/lib/storage";
+import CategoryIcon from "@/components/CategoryIcon";
 
 export default function AddTaskForm({
   categories,
@@ -113,7 +114,7 @@ export default function AddTaskForm({
                   }`}
                   style={categoryId === c.id ? { backgroundColor: c.color } : {}}
                 >
-                  <div className="text-base">{c.icon}</div>
+                  <div><CategoryIcon icon={c.icon} size={24} /></div>
                   <div className="text-[11px] font-medium mt-0.5 truncate">{c.name}</div>
                 </button>
               ))}

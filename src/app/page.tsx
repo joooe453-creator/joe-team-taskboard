@@ -6,6 +6,7 @@ import AddTaskForm from "@/components/AddTaskForm";
 import NotificationBanner from "@/components/NotificationBanner";
 import { getTasks, addTask, updateTask, deleteTask, getCategories, updateCategory } from "@/lib/storage";
 import type { Task, Category } from "@/lib/storage";
+import CategoryIcon from "@/components/CategoryIcon";
 
 export default function Home() {
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -127,7 +128,7 @@ export default function Home() {
             {categories.map((cat, i) => (
               <div key={cat.id}>
                 <div className="flex items-center gap-3 py-2.5">
-                  <span className="text-lg">{cat.icon}</span>
+                  <CategoryIcon icon={cat.icon} size={22} />
                   <input
                     className="flex-1 text-[15px] bg-transparent border-none p-0"
                     defaultValue={cat.name}
@@ -174,7 +175,7 @@ export default function Home() {
               "--tw-ring-color": cat.color,
             } as React.CSSProperties}
           >
-            <div className={`text-2xl mb-1 ${activeFilter === cat.id ? "opacity-90" : ""}`}>{cat.icon}</div>
+            <div className={`mb-1 ${activeFilter === cat.id ? "opacity-90" : ""}`}><CategoryIcon icon={cat.icon} size={32} /></div>
             <p className={`text-[13px] font-medium ${activeFilter === cat.id ? "text-white/80" : "text-apple-gray"}`}>
               {cat.name}
             </p>

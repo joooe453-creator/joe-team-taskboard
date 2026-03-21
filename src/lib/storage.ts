@@ -20,11 +20,13 @@ export interface Category {
 
 const TASKS_KEY = "taskboard_tasks";
 const CATEGORIES_KEY = "taskboard_categories";
+const CATEGORIES_VERSION_KEY = "taskboard_categories_v";
+const CATEGORIES_VERSION = 2;
 
 const DEFAULT_CATEGORIES: Category[] = [
-  { id: "job1", name: "工作 1", color: "#3B82F6", icon: "💼" },
-  { id: "job2", name: "工作 2", color: "#8B5CF6", icon: "🏢" },
-  { id: "job3", name: "工作 3", color: "#F59E0B", icon: "🛠" },
+  { id: "job1", name: "Lista DAO", color: "#2B3990", icon: "/joe-team-taskboard/icons/lista-dao.svg" },
+  { id: "job2", name: "CertiK", color: "#D4145A", icon: "/joe-team-taskboard/icons/certik.svg" },
+  { id: "job3", name: "工作 3", color: "#F59E0B", icon: "🌰" },
   { id: "school", name: "學校功課", color: "#10B981", icon: "📚" },
 ];
 
@@ -117,6 +119,12 @@ export function deleteTask(id: string): boolean {
 
 export function getCategories(): Category[] {
   if (typeof window === "undefined") return DEFAULT_CATEGORIES;
+  const ver = localStorage.getItem(CATEGORIES_VERSION_KEY);
+  if (!ver || parseInt(ver) < CATEGORIES_VERSION) {
+    localStorage.setItem(CATEGORIES_KEY, JSON.stringify(DEFAULT_CATEGORIES));
+    localStorage.setItem(CATEGORIES_VERSION_KEY, String(CATEGORIES_VERSION));
+    return DEFAULT_CATEGORIES;
+  }
   const raw = localStorage.getItem(CATEGORIES_KEY);
   if (!raw) {
     localStorage.setItem(CATEGORIES_KEY, JSON.stringify(DEFAULT_CATEGORIES));
